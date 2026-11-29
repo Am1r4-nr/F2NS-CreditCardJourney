@@ -780,6 +780,66 @@ await scenario('UAT-17', 'CCRIS PDF upload: plain file, locked file with passwor
     await expectText(p, /Lender: Test Bank Berhad/);
   });
 });
+// ---------------------------------------------------------------- UAT-18
+await scenario('UAT-18', 'Phone layout: top bar, tab bar, card-style home, tab navigation, touch size', async (p, step) => {
+  await step('Phone home has the hero card, quick actions and the five stages', async () => {
+    await go(p, '');
+    await expectText(p, /Your first card,/);
+    must((await p.getByRole('navigation', { name: 'Main tabs' }).count()) === 1, 'tab bar missing');
+    must((await p.locator('header a[href="#/account"]').count()) === 1, 'profile button missing');
+    must((await p.getByRole('link', { name: /Get started/ }).count()) === 1, 'get started missing');
+    const rows = await p.locator('ol > li a').count();
+    must(rows === 5, 'journey rows: ' + rows);
+  });
+  await step('The desktop header and the desktop timeline are not used on a phone', async () => {
+    must((await p.getByRole('button', { name: 'Guide', exact: true }).count()) === 0, 'desktop Guide button visible');
+    must((await p.locator('html.mobile').count()) === 1, 'mobile class missing');
+  });
+  await step('Tab bar buttons are at least 44px tall and wide', async () => {
+    const boxes = await p.getByRole('navigation', { name: 'Main tabs' }).locator('a').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+    must(boxes.length === 5 && boxes.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(boxes));
+  });
+  await step('Tabs go to Compare, Track and Profile, and the active tab is marked', async () => {
+    const tabs = p.getByRole('navigation', { name: 'Main tabs' });
+    await tabs.getByRole('link', { name: 'Compare' }).click();
+    await p.waitForURL(/#\/compare/);
+    must((await tabs.locator('[aria-current=page]').innerText()).includes('Compare'), 'Compare not marked');
+    await tabs.getByRole('link', { name: 'Profile' }).click();
+    await p.waitForURL(/#\/account/);
+    await tabs.getByRole('link', { name: 'Home' }).click();
+    await p.waitForURL(/#\/$|#\/?$/);
+  });
+  await step('The middle Apply button goes into the journey', async () => {
+    await p.getByRole('navigation', { name: 'Main tabs' }).getByRole('link', { name: 'Apply' }).click();
+    await p.waitForURL(/#\/(ready|cost|apply)/);
+  });
+  await step('Menu opens from the top bar', async () => {
+    await p.getByRole('button', { name: 'Open menu' }).click();
+    await p.getByRole('dialog', { name: 'Menu' }).waitFor();
+    await p.keyboard.press('Escape');
+  });
+  await step('Language switch works from the top bar', async () => {
+    await p.getByRole('button', { name: 'BM', exact: true }).click();
+    await go(p, '');
+    await expectText(p, /Kad pertama anda/);
+    await p.getByRole('button', { name: 'EN', exact: true }).click();
+  });
+  await step('Help button is a small round button that still opens help', async () => {
+    const help = p.getByRole('button', { name: /help/i }).last();
+    const box = await help.boundingBox();
+    must(box && box.width <= 56 && box.width >= 44, 'help size ' + JSON.stringify(box));
+    await help.click();
+    await p.getByRole('dialog', { name: /Get help/ }).waitFor();
+    await p.keyboard.press('Escape');
+  });
+  await step('The tab bar never covers the end of a page', async () => {
+    await go(p, 'pricing');
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const lastBottom = await p.evaluate(() => { const f = document.querySelector('footer'); return f ? f.getBoundingClientRect().bottom : 0; });
+    const barTop = await p.getByRole('navigation', { name: 'Main tabs' }).evaluate((e) => e.getBoundingClientRect().top);
+    must(lastBottom > 0 && lastBottom <= barTop + 90, `footer end ${lastBottom} tab bar top ${barTop}`);
+  });
+}, { viewport: { width: 390, height: 844 } });
 await browser.close();
 
 let failed = 0;

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:logic": "node scripts/check-logic.ts",
-    "uat": "node scripts/uat/run.mjs"
+    "uat": "node scripts/uat/run.mjs",
+    "uat:pwa": "node scripts/uat/pwa.mjs"
   },
   "dependencies": {
     "@fontsource/jost": "^5.3.0",

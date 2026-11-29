@@ -87,15 +87,24 @@ export function IdentityQ({ draft, patch, error }: QProps) {
       {!has && (
         <>
           <p className="text-lg text-slate-700">{t(bi('Scan your MyKad with your phone. We fill in the rest, so you do not need to type.', 'Imbas MyKad anda dengan telefon. Kami isikan selebihnya, jadi anda tidak perlu menaip.'))}</p>
-          <div className="grid gap-4 rounded-3xl border-2 border-dashed border-cyan-400 bg-cyan-50 p-6 text-center">
-            <p className="text-5xl" aria-hidden="true">🪪</p>
-            <Button onClick={() => void scan()} disabled={busy} className="mx-auto w-full max-w-xs">
+          <div className="space-y-4 rounded-3xl bg-white/70 p-5 text-center">
+            <p className="text-base font-semibold text-slate-700">{t(bi('Place the front of your MyKad inside the frame', 'Letakkan bahagian depan MyKad anda dalam bingkai'))}</p>
+            <div aria-hidden="true" className="relative mx-auto grid aspect-[1.6/1] w-full max-w-xs place-items-center">
+              <span className="absolute left-0 top-0 h-9 w-9 rounded-tl-2xl border-l-4 border-t-4 border-slate-700" />
+              <span className="absolute right-0 top-0 h-9 w-9 rounded-tr-2xl border-r-4 border-t-4 border-slate-700" />
+              <span className="absolute bottom-0 left-0 h-9 w-9 rounded-bl-2xl border-b-4 border-l-4 border-slate-700" />
+              <span className="absolute bottom-0 right-0 h-9 w-9 rounded-br-2xl border-b-4 border-r-4 border-slate-700" />
+              <span className="absolute inset-x-4 top-1/2 h-0.5 bg-cyan-600" />
+              <span className="text-6xl">🪪</span>
+            </div>
+            <Button onClick={() => void scan()} disabled={busy} className="w-full max-w-xs rounded-2xl">
               {busy ? <Spinner label={t(bi('Reading your MyKad…', 'Membaca MyKad anda…'))} /> : t(bi('Scan MyKad (simulated)', 'Imbas MyKad (simulasi)'))}
             </Button>
             <p className="text-sm text-slate-600">{t(bi('In this prototype the scan fills in a fake sample person.', 'Dalam prototaip ini imbasan mengisi seorang individu sampel palsu.'))}</p>
+            <div aria-hidden="true" className="flex items-center gap-3 text-sm text-slate-600"><span className="h-px flex-1 bg-slate-300" />{t(bi('Or', 'Atau'))}<span className="h-px flex-1 bg-slate-300" /></div>
+            <Button variant="secondary" onClick={() => patch({ manualIdentity: true, scanned: false })} className="w-full max-w-xs rounded-2xl">{t(bi('Camera not working? Type my details instead', 'Kamera tidak berfungsi? Taip butiran saya'))}</Button>
           </div>
           {failed && <Callout tone="bad" title={t(bi('We could not read your MyKad', 'Kami tidak dapat membaca MyKad anda'))}>{t(bi('Try again in better light, or type your details instead.', 'Cuba lagi dalam cahaya yang lebih baik, atau taip butiran anda.'))}</Callout>}
-          <Button variant="ghost" onClick={() => patch({ manualIdentity: true, scanned: false })}>{t(bi('Camera not working? Type my details instead', 'Kamera tidak berfungsi? Taip butiran saya'))}</Button>
         </>
       )}
 

@@ -19,7 +19,7 @@ export function CompareBar({ onOpen, onRemove, onClear }: { onOpen: () => void; 
   const cards = state.compare.selected.map((id) => findCard(id)).filter((c): c is CardRecord => !!c);
   if (cards.length === 0) return null;
   return (
-    <section aria-label={t(bi('Cards to compare', 'Kad untuk dibanding'))} className={`fixed inset-x-0 ${state.demo ? 'bottom-60' : 'bottom-0'} z-30 border-t-2 border-cyan-700 bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.12)]`}>
+    <section aria-label={t(bi('Cards to compare', 'Kad untuk dibanding'))} className={`compare-bar fixed inset-x-0 ${state.demo ? 'bottom-60' : 'bottom-0'} z-30 border-t-2 border-cyan-700 bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.12)]`}>
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-3">
         <p className="font-bold">{t(bi('Compare', 'Banding'))} ({cards.length}/3)</p>
         <ul className="flex flex-1 flex-wrap gap-2">

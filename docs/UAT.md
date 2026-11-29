@@ -26,11 +26,17 @@ The routes below can also be followed by hand.
 
 Test PDFs for UAT-17 are in `scripts/uat/fixtures` and are made-up data. To remake them: `npm install --no-save @cantoo/pdf-lib` then `node scripts/uat/make-fixtures.mjs`. Their layout is a guess, not a real BNM report.
 
+## Installable app (PWA) check
+
+Run against the built site: `npm run build`, `npm run preview`, then `npm run uat:pwa`. It checks the manifest, icons, the service worker, and that the app opens and navigates with no network. The service worker saves files as they load, so the app is ready offline after one reload.
+
+Icons are drawn by `node scripts/make-icons.mjs` (uses the installed Chrome).
+
 ## Not covered by the automated run (check by hand)
 
 - Screen reader reading order and announcements.
 - Colour contrast of every pair (the theme was checked by calculation only).
-- Safari, Firefox and a real phone.
+- Safari, Firefox and a real phone, including adding the app to the home screen on iPhone and Android.
 - Accounts are a prototype: they live in this browser only, with no email check or password reset. A real build needs a server.
 - Placeholders still to replace: BNM licence number, PIDM text, phone number.
 - Card data accuracy against each bank's own page.

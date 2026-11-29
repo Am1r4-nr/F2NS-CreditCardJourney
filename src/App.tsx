@@ -16,6 +16,8 @@ import { WorkshopPage } from './pages/Workshop.tsx';
 import { AccountPage } from './pages/Account.tsx';
 import { Walkthrough } from './components/demo.tsx';
 import { Sheet } from './components/ui.tsx';
+import { MOBILE_QUERY, MobileHeader, MobileHome, MobileTabBar } from './components/mobile.tsx';
+import { useMedia } from './lib/useMedia.ts';
 
 
 
@@ -37,9 +39,15 @@ const PAGES: Partial<Record<Route, () => ReactElement>> = {
 export function App() {
   const route = useRoute();
   const { state, patch, update } = useApp();
+  const isMobile = useMedia(MOBILE_QUERY);
   const Page = PAGES[route] ?? HomePage;
   const showStepper = route === 'compare' || TIMELINE_STAGES.some((s) => s.route === route);
   const lifted = state.demo || (route === 'compare' && state.compare.selected.length > 0);
+
+  // Tells the stylesheet to use the phone look.
+  useEffect(() => {
+    document.documentElement.classList.toggle('mobile', isMobile);
+  }, [isMobile]);
 
   // Remember the last timeline step, so "Start applying" can return to it.
   useEffect(() => {
@@ -69,14 +77,15 @@ export function App() {
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('page-title')?.focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">
         Skip to content
       </a>
-      <Header route={route} />
+      {isMobile ? <MobileHeader route={route} /> : <Header route={route} />}
       {showStepper && <Stepper route={route} />}
       <main id="main" className={`mx-auto max-w-screen-2xl px-4 sm:px-8 lg:px-12 py-6 ${state.demo ? 'pb-64' : ''}`}>
-        {route === 'home' ? <Page /> : <Sheet><Page /></Sheet>}
+        {route === 'home' ? (isMobile ? <MobileHome /> : <Page />) : <Sheet><Page /></Sheet>}
       </main>
       <Footer />
       {state.demo && <Walkthrough />}
-      <HelpWidget lifted={lifted} demo={state.demo} />
+      {isMobile && <MobileTabBar route={route} />}
+      <HelpWidget lifted={lifted} demo={state.demo} mobile={isMobile} />
     </div>
     </JourneyNavProvider>
   );

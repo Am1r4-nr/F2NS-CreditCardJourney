@@ -39,6 +39,11 @@ interface JourneyNav {
 }
 const JourneyNavContext = createContext<JourneyNav>({ guard: () => {} });
 
+/** Lets a link ask for confirmation before jumping ahead in the journey. */
+export function useJourneyGuard(): JourneyNav['guard'] {
+  return useContext(JourneyNavContext).guard;
+}
+
 export function JourneyNavProvider({ children }: { children: ReactNode }) {
   const { state, update } = useApp();
   const { t } = useLang();
@@ -434,7 +439,7 @@ export function Footer() {
 }
 
 /** Chat or call, available on every screen. */
-export function HelpWidget({ lifted, demo = false }: { lifted: boolean; demo?: boolean }) {
+export function HelpWidget({ lifted, demo = false, mobile = false }: { lifted: boolean; demo?: boolean; mobile?: boolean }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<{ from: 'me' | 'bot'; text: string }[]>([]);
@@ -470,7 +475,7 @@ export function HelpWidget({ lifted, demo = false }: { lifted: boolean; demo?: b
   }
 
   return (
-    <div className={`fixed right-4 z-40 ${demo ? 'bottom-72 sm:bottom-60' : lifted ? 'bottom-28 sm:bottom-24' : 'bottom-4'}`}>
+    <div className={`fixed right-4 z-40 ${mobile ? (demo ? 'bottom-[27rem]' : lifted ? 'bottom-[11.5rem]' : 'bottom-28') : demo ? 'bottom-72 sm:bottom-60' : lifted ? 'bottom-28 sm:bottom-24' : 'bottom-4'}`}>
       {open && (
         <div ref={panel} role="dialog" aria-label={t(bi('Get help', 'Dapatkan bantuan'))} className="mb-2 w-[min(22rem,calc(100vw-2rem))] rounded-3xl border border-slate-200 bg-white p-4 shadow-xl">
           <div className="flex items-center justify-between">
@@ -502,10 +507,10 @@ export function HelpWidget({ lifted, demo = false }: { lifted: boolean; demo?: b
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="ml-auto flex min-h-14 items-center gap-2 rounded-full bg-teal-700 px-5 text-base font-bold text-white shadow-lg hover:bg-teal-800"
+        className={`ml-auto flex items-center gap-2 rounded-full bg-teal-700 text-base font-bold text-white shadow-lg hover:bg-teal-800 ${mobile ? 'h-12 w-12 justify-center' : 'min-h-14 px-5'}`}
       >
         <span aria-hidden="true">💬</span>
-        {t(bi('Help: chat or call', 'Bantuan: chat atau panggil'))}
+        <span className={mobile ? 'sr-only' : ''}>{t(bi('Help: chat or call', 'Bantuan: chat atau panggil'))}</span>
       </button>
     </div>
   );

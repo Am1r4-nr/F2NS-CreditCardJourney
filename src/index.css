@@ -59,3 +59,35 @@ h2, h3 { font-weight: 600; letter-spacing: 0.06em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/*
+  Phone look (under 768px wide, switched on by the "mobile" class from App): a soft light-grey
+  background, an orange accent and floating white cards. The "cyan" colours are re-pointed again,
+  so every button and link in the app turns orange without editing each one.
+*/
+html.mobile {
+  --color-cyan-50: #fff3ee;
+  --color-cyan-100: #ffe4d9;
+  --color-cyan-200: #fdc9b3;
+  --color-cyan-300: #f7a07f;
+  --color-cyan-400: #ee7448;
+  --color-cyan-500: #e0532b;
+  --color-cyan-600: #d9441c;
+  --color-cyan-700: #c63a14;
+  --color-cyan-800: #a62f10;
+  --color-cyan-900: #7f230c;
+  --color-cyan-950: #4a1405;
+}
+html.mobile body {
+  background-color: #ececf0;
+  background-image: linear-gradient(180deg, #f6f6f8 0%, #e8e8ed 100%);
+  background-attachment: fixed;
+  padding-bottom: 6.5rem;
+}
+html.mobile h1 { letter-spacing: 0.04em; font-size: 1.75rem; }
+html.mobile h2, html.mobile h3 { letter-spacing: 0.01em; }
+html.mobile .sheet { box-shadow: 0 8px 30px rgba(20, 20, 40, 0.08); border-radius: 1.75rem; padding: 1rem; }
+html.mobile .soft { box-shadow: none; background: #fff6f1; }
+html.mobile .compare-bar { bottom: 6rem !important; border-radius: 1.5rem; margin: 0 0.75rem; }
+html.mobile .guide-panel { bottom: 6rem; margin: 0 0.5rem; border-radius: 1.5rem; border-top-width: 0; }
+html.mobile footer { margin-top: 1.5rem; }

@@ -20,7 +20,7 @@ export function Walkthrough() {
   }
 
   return (
-    <aside aria-label={t(bi('How to use this site', 'Cara guna laman ini'))} className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-cyan-700 bg-white shadow-[0_-6px_20px_rgba(0,0,0,0.18)]">
+    <aside aria-label={t(bi('How to use this site', 'Cara guna laman ini'))} className="guide-panel fixed inset-x-0 bottom-0 z-40 border-t-4 border-cyan-700 bg-white shadow-[0_-6px_20px_rgba(0,0,0,0.18)]">
       <div className="mx-auto max-w-screen-2xl space-y-2 px-4 py-3 sm:px-8 lg:px-12">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-bold text-cyan-800">
