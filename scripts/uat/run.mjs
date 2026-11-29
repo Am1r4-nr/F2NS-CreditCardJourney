@@ -46,6 +46,18 @@ async function signUpHere(p, email = `uat${Date.now()}@example.com`, name = 'Haf
   await p.getByRole('button', { name: /^Create account/ }).click();
   return email;
 }
+/** Opens the Settings dropdown in the profile menu (if closed) and picks one of its pages. */
+async function openSetting(p, name) {
+  const toggle = p.getByRole('button', { name: 'Settings', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await p.getByRole('button', { name, exact: true }).click();
+}
+/** Opens the My activity dropdown (if closed) and picks one of its pages. */
+async function openActivity(p, name) {
+  const toggle = p.getByRole('button', { name: 'My activity', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await p.getByRole('button', { name, exact: true }).click();
+}
 /** Fills the apply wizard from the identity step to the review page. */
 async function applyToReview(p, step, { camera = true, proof = 'bank' } = {}) {
   await step('Open Apply and start', async () => {
@@ -512,18 +524,41 @@ await scenario('UAT-14', 'Profile page with settings: name, password, language, 
     await p.getByRole('button', { name: /^Create account/ }).click();
     await go(p, 'account');
     await expectText(p, /Overview/);
-    must(await hasText(p, /My activity/), 'overview content missing');
-    await p.getByRole('tab', { name: 'Account' }).click();
+    must(await hasText(p, /Coming up/), 'overview content missing');
+    must((await p.getByRole('button', { name: 'My activity', exact: true }).count()) === 1, 'My activity menu item missing');
+    await openSetting(p, 'Account');
     await expectText(p, /Your name/);
   });
+  await step('Settings dropdown is closed at first, opens and closes on click', async () => {
+    await p.reload();
+    const toggle = p.getByRole('button', { name: 'Settings', exact: true });
+    must((await toggle.getAttribute('aria-expanded')) === 'false', 'should start closed');
+    must((await p.getByRole('button', { name: 'Password', exact: true }).count()) === 0, 'items visible while closed');
+    await toggle.click();
+    for (const n of ['Account', 'Password', 'Display and language', 'Payment reminders', 'Your data']) must((await p.getByRole('button', { name: n, exact: true }).count()) === 1, 'missing ' + n);
+    await toggle.click();
+    must((await p.getByRole('button', { name: 'Password', exact: true }).count()) === 0, 'did not close');
+  });
+  await step('My activity dropdown lists its four pages', async () => {
+    await p.reload();
+    const t = p.getByRole('button', { name: 'My activity', exact: true });
+    must((await t.getAttribute('aria-expanded')) === 'false', 'activity should start closed');
+    await t.click();
+    for (const n of ['All activity', 'Spending and payments', 'Application', 'Credit score']) must((await p.getByRole('button', { name: n, exact: true }).count()) === 1, 'missing ' + n);
+    await p.getByRole('button', { name: 'Spending and payments', exact: true }).click();
+    await expectText(p, /My activity: Spending and payments/);
+    await t.click();
+    must((await p.getByRole('button', { name: 'Application', exact: true }).count()) === 0, 'did not close');
+  });
   await step('Change name', async () => {
+    await openSetting(p, 'Account');
     await p.getByLabel('Your name').fill('Hafiz Renamed');
     await p.getByRole('button', { name: 'Save name' }).click();
     await p.getByText('Saved.').waitFor();
     must((await p.locator('header a[aria-label="Profile: Hafiz Renamed"]').count()) === 1, 'header not updated');
   });
   await step('Change password: wrong current is refused, right one works, old one stops working', async () => {
-    await p.getByRole('tab', { name: 'Password' }).click();
+    await openSetting(p, 'Password');
     await p.getByLabel('Current password').fill('nope nope nope');
     await p.getByLabel('New password').fill('brand new pass 7');
     await p.getByRole('button', { name: 'Change password' }).click();
@@ -533,7 +568,7 @@ await scenario('UAT-14', 'Profile page with settings: name, password, language, 
     await expectText(p, /password was changed/i);
   });
   await step('Larger text grows the page and survives a reload', async () => {
-    await p.getByRole('tab', { name: 'Display and language' }).click();
+    await openSetting(p, 'Display and language');
     await p.getByRole('switch', { name: 'Larger text' }).click();
     const size = await p.evaluate(() => getComputedStyle(document.documentElement).fontSize);
     must(size === '19px', 'font size ' + size);
@@ -541,13 +576,13 @@ await scenario('UAT-14', 'Profile page with settings: name, password, language, 
     must((await p.evaluate(() => getComputedStyle(document.documentElement).fontSize)) === '19px', 'not kept after reload');
   });
   await step('Language switch to Bahasa Malaysia', async () => {
-    await p.getByRole('tab', { name: /Display and language|Paparan dan bahasa/ }).click();
+    await openSetting(p, 'Display and language').catch(async () => { await p.getByRole('button', { name: 'Paparan dan bahasa', exact: true }).click(); });
     await p.getByRole('button', { name: 'Bahasa Malaysia' }).click();
     await expectText(p, /Profil saya/);
     await p.getByRole('button', { name: 'English' }).click();
   });
   await step('Reminders: switch on and pick days', async () => {
-    await p.getByRole('tab', { name: 'Payment reminders' }).click();
+    await openSetting(p, 'Payment reminders');
     const sw = p.getByRole('switch', { name: 'Payment reminders' });
     await sw.click();
     must((await sw.getAttribute('aria-checked')) === 'true', 'switch not on');
@@ -556,7 +591,7 @@ await scenario('UAT-14', 'Profile page with settings: name, password, language, 
     must(saved.reminderOn === true && saved.daysBefore === 5, JSON.stringify(saved));
   });
   await step('Clear my data asks first, then clears but stays signed in', async () => {
-    await p.getByRole('tab', { name: 'Your data' }).click();
+    await openSetting(p, 'Your data');
     await p.getByRole('button', { name: 'Clear', exact: true }).click();
     await expectText(p, /Clear your application and activity\?/);
     await p.getByRole('button', { name: 'Yes, clear it' }).click();
@@ -579,7 +614,7 @@ await scenario('UAT-15', 'Credit score tracking: add scores, see the trend, remo
     await go(p, 'account');
     await p.getByRole('button', { name: /Continue with Google/ }).click();
     await go(p, 'account');
-    await p.getByRole('tab', { name: 'Credit score' }).click();
+    await openActivity(p, 'Credit score');
     await expectText(p, /We cannot see your credit score/);
     must(await hasText(p, /No scores yet/), 'empty state missing');
   });
@@ -614,12 +649,134 @@ await scenario('UAT-15', 'Credit score tracking: add scores, see the trend, remo
   });
   await step('Scores are kept after a reload', async () => {
     await p.reload();
-    await p.getByRole('tab', { name: 'Credit score' }).click();
+    await openActivity(p, 'Credit score');
     must((await p.locator('svg[role=img] circle').count()) === 3, 'history lost');
   });
   await step('Remove the newest score goes back to the earlier trend', async () => {
     await p.getByRole('button', { name: /Remove score 670/ }).click();
     await expectText(p, /Up 40 since your last check/);
+  });
+});
+// ---------------------------------------------------------------- UAT-16
+await scenario('UAT-16', 'CCRIS summary: free-report guide, add facilities, see debt, late months and findings', async (p, step) => {
+  await step('Open CCRIS summary and see the free eCCRIS guide', async () => {
+    await go(p, 'account');
+    await p.getByRole('button', { name: /Continue with Google/ }).click();
+    await go(p, 'account');
+    await openActivity(p, 'CCRIS summary');
+    await expectText(p, /free from Bank Negara/);
+    must((await p.locator('a[href="https://eccris.bnm.gov.my"]').count()) === 1, 'eCCRIS link missing');
+  });
+  await step('Bad entries are refused', async () => {
+    await p.getByRole('button', { name: 'Add facility' }).click();
+    await p.waitForTimeout(200);
+    must((await p.locator('[role=alert]').count()) >= 3, 'expected errors');
+    must(await hasText(p, /No facilities added yet/), 'a bad facility was saved');
+  });
+  await step('Add a credit card with a late month and a car loan', async () => {
+    const add = async (lender, type, limit, out, monthly, late) => {
+      await p.getByLabel('Bank or lender').fill(lender);
+      await p.getByLabel('Type', { exact: true }).selectOption({ label: type });
+      await p.getByLabel(/Limit or original amount/).fill(limit);
+      await p.getByLabel(/Outstanding balance/).fill(out);
+      await p.getByLabel(/Monthly payment/).fill(monthly);
+      await p.getByLabel(/Late months/).fill(late);
+      await p.getByRole('button', { name: 'Add facility' }).click();
+    };
+    await add('Test Bank', 'Credit card', '2000', '1500', '75', '2');
+    await add('Test Auto', 'Car loan', '40000', '30000', '700', '0');
+    await expectText(p, /Total you owe/);
+    const text = await p.locator('main').innerText();
+    must(/RM31,500/.test(text), 'total owed wrong');
+    must(/RM775/.test(text), 'monthly wrong');
+    must(/75%/.test(text), 'card usage wrong');
+  });
+  await step('Findings mention the late months and high card use', async () => {
+    must(await hasText(p, /2 late months across 1 facility/), 'late finding missing');
+    must(await hasText(p, /Your cards use 75%/), 'card finding missing');
+  });
+  await step('Marking the card settled removes it from the debt', async () => {
+    await p.getByRole('button', { name: 'Mark settled' }).first().click();
+    await p.waitForTimeout(200);
+    must(/RM30,000/.test(await p.locator('main').innerText()), 'total did not drop');
+  });
+  await step('Facilities are kept after a reload; example report and clear all work', async () => {
+    await p.reload();
+    await openActivity(p, 'CCRIS summary');
+    must(await hasText(p, /Test Auto/), 'facilities lost');
+    await p.getByRole('button', { name: 'Clear all' }).click();
+    await expectText(p, /No facilities added yet/);
+    await p.getByRole('button', { name: 'Show an example report' }).click();
+    await expectText(p, /Example Bank Islamic/);
+  });
+});
+// ---------------------------------------------------------------- UAT-17
+await scenario('UAT-17', 'CCRIS PDF upload: plain file, locked file with password, wrong password, not a PDF', async (p, step) => {
+  const fx = (n) => `scripts/uat/fixtures/${n}`;
+  await step('Open the CCRIS summary and see the upload box', async () => {
+    await go(p, 'account');
+    await p.getByRole('button', { name: /Continue with Google/ }).click();
+    await go(p, 'account');
+    await openActivity(p, 'CCRIS summary');
+    await expectText(p, /Upload your CCRIS PDF/);
+    must(await p.getByRole('button', { name: 'Read my report' }).isDisabled(), 'read button should wait for a file');
+  });
+  await step('A file that is not a PDF is refused', async () => {
+    await p.getByLabel('PDF file').setInputFiles(fx('not-a-pdf.pdf'));
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await expectText(p, /not a PDF file/);
+  });
+  await step('A locked PDF asks for its password', async () => {
+    await p.getByLabel('PDF file').setInputFiles(fx('ccris-locked.pdf'));
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await expectText(p, /password protected/);
+  });
+  await step('A wrong password is refused', async () => {
+    await p.getByLabel('PDF password').fill('wrong-pass');
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await expectText(p, /did not open the PDF/);
+  });
+  await step('The right password shows a draft with both facilities, marked as a draft', async () => {
+    await p.getByLabel('PDF password').fill('21Aug2026Nur');
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await expectText(p, /This is a draft/);
+    must((await p.getByRole('checkbox', { name: /Facility/ }).count()) === 2, 'expected 2 facilities');
+    must((await p.getByLabel('Bank or lender').first().inputValue()) === 'Test Bank Berhad', 'lender not read');
+    must((await p.getByLabel('Outstanding (RM)').first().inputValue()) === '1800', 'balance not read');
+    must((await p.getByLabel('Late months').first().inputValue()) === '1', 'late months not read');
+  });
+  await step('The password is not kept, and a bad edit blocks adding', async () => {
+    must((await p.getByLabel('PDF password').inputValue()) === '', 'password still in the box');
+    await p.getByLabel('Outstanding (RM)').first().fill('abc');
+    must(await p.getByRole('button', { name: /^Add 2 to my summary/ }).isDisabled(), 'should block a bad number');
+    await p.getByLabel('Outstanding (RM)').first().fill('1800');
+  });
+  await step('Fix one number, untick nothing, add both to the summary', async () => {
+    await p.getByLabel('Monthly (RM)').first().fill('100');
+    await p.getByRole('button', { name: /^Add 2 to my summary/ }).click();
+    await expectText(p, /Total you owe/);
+    const text = await p.locator('main').innerText();
+    must(/RM33,000/.test(text), 'total owed should be 33,000: ' + text.slice(0, 200));
+    must(/RM820/.test(text), 'monthly should be 820 (100 + 720)');
+    must(await hasText(p, /Test Auto Finance/), 'second facility missing');
+  });
+  await step('A plain PDF also works, and unticking leaves a facility out', async () => {
+    await p.getByRole('button', { name: 'Clear all' }).click();
+    await p.getByLabel('PDF file').setInputFiles(fx('ccris-plain.pdf'));
+    await p.getByLabel('PDF password').fill('');
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await expectText(p, /This is a draft/);
+    await p.getByRole('checkbox', { name: /Facility 2/ }).uncheck();
+    await p.getByRole('button', { name: /^Add 1 to my summary/ }).click();
+    await expectText(p, /Total you owe/);
+    must(/RM1,800/.test(await p.locator('main').innerText()), 'only the card should be added');
+  });
+  await step('"What we read" shows the PDF text', async () => {
+    await p.getByRole('button', { name: 'Clear all' }).click();
+    await p.getByLabel('PDF file').setInputFiles(fx('ccris-plain.pdf'));
+    await p.getByRole('button', { name: 'Read my report' }).click();
+    await p.getByText('What we read from the PDF').click();
+    await expectText(p, /Lender: Test Bank Berhad/);
   });
 });
 await browser.close();

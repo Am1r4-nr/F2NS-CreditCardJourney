@@ -39,6 +39,8 @@ export function initialState(): AppState {
     account: null,
     largeText: false,
     scores: [],
+    ccris: [],
+    ccrisApplications: 0,
     demo: false,
     walkStep: 0,
     walkStartedAt: null,
@@ -85,6 +87,8 @@ function hydrate(parsed: Partial<AppState>): AppState {
     return {
       ...base,
       ...parsed,
+      ccris: Array.isArray(parsed.ccris) ? parsed.ccris.filter((x) => x && typeof x.outstanding === 'number' && typeof x.lender === 'string') : [],
+      ccrisApplications: typeof parsed.ccrisApplications === 'number' ? parsed.ccrisApplications : 0,
       scores: Array.isArray(parsed.scores) ? parsed.scores.filter((x) => x && typeof x.score === 'number' && typeof x.date === 'string') : [],
       draft: { ...base.draft, ...parsed.draft },
       use: { ...base.use, ...parsed.use },

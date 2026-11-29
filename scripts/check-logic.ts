@@ -282,5 +282,38 @@ expect('score: entries sort by date even when added out of order', sortedScores(
 expect('score: trend uses the newest and the one before it', (() => { const t = scoreTrend([sc('a', '2026-09-01', 650), sc('c', '2026-11-01', 690), sc('b', '2026-10-01', 700)]); return t?.latest.score === 690 && t?.change === -10 && t?.direction === 'down' && t?.sinceFirst === 40; })());
 expect('score: chart points stay inside the box, higher score is higher up', (() => { const p = chartPoints([sc('a', '2026-09-01', 300), sc('b', '2026-10-01', 850)], 560, 180); return p.every((q) => q.x >= 0 && q.x <= 560 && q.y >= 0 && q.y <= 180) && p[1].y < p[0].y; })());
 
+// ---- CCRIS summary ----
+import { sampleAccounts, summariseCcris, validateAccount } from '../src/lib/ccris.ts';
+const ex = sampleAccounts();
+const cs = summariseCcris(ex, 0, 3000);
+expect('ccris: settled facilities are not counted as debt', cs.open.length === 3 && cs.settled.length === 1 && cs.totalOutstanding === 47500);
+expect('ccris: monthly repayments add up and compare with income', cs.totalMonthly === 930 && cs.debtToIncome === 31);
+expect('ccris: card utilisation is balance over card limits', cs.cardUtilisation === 60);
+expect('ccris: late months are counted across open facilities', cs.lateMonths === 1 && cs.accountsWithLate === 1);
+expect('ccris: breakdown has one row per open type', cs.byType.map((x) => x.type).sort().join() === 'car,card,education');
+expect('ccris: no income means no debt-to-income', summariseCcris(ex, 0, null).debtToIncome === null);
+expect('ccris: an empty report says there is no debt', (() => { const e = summariseCcris([], 0, 3000); return e.totalOutstanding === 0 && e.findings[0].tone === 'good'; })());
+expect('ccris: three or more applications trigger a warning', summariseCcris(ex, 3, 3000).findings.some((f) => f.tone === 'warn' && /3 applications/.test(f.text.en)));
+expect('ccris: form refuses blank lender, negative or letter amounts and late months over 12', (() => { const bad = validateAccount({ lender: '', type: 'card', limit: '-1', outstanding: 'abc', monthly: '', lateMonths: '13' }); return ['lender', 'limit', 'outstanding', 'monthly', 'lateMonths'].every((k) => k in bad); })());
+expect('ccris: a good form passes, including a comma amount', Object.keys(validateAccount({ lender: 'Maybank', type: 'card', limit: '3,000', outstanding: '0', monthly: '0', lateMonths: '0' })).length === 0);
+
+// ---- CCRIS PDF reader (guesses from labels) ----
+import { itemsToLines, parseCcrisLines } from '../src/lib/ccrisPdf.ts';
+const pdfLines = ['CCRIS Report', 'Summary', 'Credit Card', 'Lender: Test Bank Berhad', 'Credit Limit RM 3,000.00', 'Outstanding Balance RM 1,800.00', 'Minimum Payment RM 90.00', '0 0 1 0 0 0 0 0 0 0 0 0', 'Hire Purchase', 'Lender: Test Auto Finance', 'Approved Amount RM 45,000.00', 'Outstanding Balance RM 31,200.00', 'Instalment Amount RM 720.00', '0 0 0 0 0 0 0 0 0 0 0 0'];
+const drafts = parseCcrisLines(pdfLines);
+expect('pdf: finds both facilities', drafts.length === 2);
+expect('pdf: reads type, lender and amounts with commas', drafts[0].type === 'card' && drafts[0].lender === 'Test Bank Berhad' && drafts[0].limit === 3000 && drafts[0].outstanding === 1800 && drafts[0].monthly === 90);
+expect('pdf: reads a hire purchase as a car loan with its instalment', drafts[1].type === 'car' && drafts[1].limit === 45000 && drafts[1].outstanding === 31200 && drafts[1].monthly === 720);
+expect('pdf: counts late months from the 12-month grid', drafts[0].lateMonths === 1 && drafts[1].lateMonths === 0);
+expect('pdf: text with no facilities gives nothing', parseCcrisLines(['Hello', 'Nothing to see here', 'Page 1 of 1']).length === 0);
+expect('pdf: a heading with no figures is not a facility', parseCcrisLines(['Credit Card', 'Total facilities 0']).length === 0);
+expect('pdf: items on one line are joined left to right, wide gaps become two spaces', (() => {
+  const it = (str: string, x: number, y: number) => ({ str, transform: [1, 0, 0, 1, x, y], width: str.length * 5 });
+  const l = itemsToLines([it('Limit', 100, 700), it('Credit Card', 50, 710), it('RM 500', 300, 700)]);
+  return l.length === 2 && l[0] === 'Credit Card' && l[1] === 'Limit  RM 500';
+})());
+
+
+
 
 process.exit(failed ? 1 : 0);

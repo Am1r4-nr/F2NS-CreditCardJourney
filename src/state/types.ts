@@ -126,6 +126,24 @@ export interface ScoreEntry {
   source: string;
 }
 
+export type CcrisType = 'card' | 'personal' | 'housing' | 'car' | 'education' | 'bnpl' | 'other';
+
+/** One facility from the user's own CCRIS report, typed in by the user. */
+export interface CcrisAccount {
+  id: string;
+  lender: string;
+  type: CcrisType;
+  /** Credit limit for cards, original amount for loans. */
+  limit: number;
+  outstanding: number;
+  /** Monthly instalment, or the minimum payment for a card. */
+  monthly: number;
+  /** How many of the last 12 months were paid late (0 to 12). */
+  lateMonths: number;
+  /** Open facilities count toward debt. Settled ones stay on the list for the record. */
+  settled: boolean;
+}
+
 export type StageKey = 'ready' | 'cost' | 'apply' | 'track' | 'use';
 
 export interface AppState {
@@ -136,6 +154,10 @@ export interface AppState {
   largeText: boolean;
   /** Credit scores the user typed in from their own report. */
   scores: ScoreEntry[];
+  /** Facilities typed in from the user's own CCRIS report. */
+  ccris: CcrisAccount[];
+  /** Pending or approved applications shown on the report in the last 12 months. */
+  ccrisApplications: number;
   demo: boolean;
   walkStep: number;
   walkStartedAt: number | null;

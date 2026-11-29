@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { bi, useLang } from '../i18n/index.tsx';
 import { useApp } from '../state/store.tsx';
 import { href } from '../lib/router.ts';
@@ -9,8 +9,9 @@ import { fmtDate, money } from '../lib/format.ts';
 import { dueDate, summarise, todayIso } from '../lib/usage.ts';
 import { QUESTIONS } from '../lib/apply.ts';
 import { CreditScore } from './CreditScore.tsx';
+import { CcrisReport } from './CcrisReport.tsx';
 
-type Tab = 'all' | 'payments' | 'application' | 'score';
+export type ActivityTab = 'all' | 'payments' | 'application' | 'score' | 'ccris';
 
 interface Item {
   id: string;
@@ -22,10 +23,10 @@ interface Item {
   kind: 'payments' | 'application';
   mark: string;
 }
-export function ProfileOverview({ name }: { name: string }) {
+/** part 'overview': the card, its status and what is coming up. part 'activity': the activity list and credit score. */
+export function ProfileOverview({ name, part = 'overview', tab = 'all' }: { name: string; part?: 'overview' | 'activity'; tab?: ActivityTab }) {
   const { t, lang } = useLang();
   const { state } = useApp();
-  const [tab, setTab] = useState<Tab>('all');
   const card = findCard(state.selectedCardId);
   const today = todayIso();
   const u = state.use;
@@ -68,21 +69,39 @@ export function ProfileOverview({ name }: { name: string }) {
   const nextDue = open && !open.settled && open.balance > 0 ? { date: open.due, amount: open.balance } : null;
   const nextStatement = sum.nextStatement;
 
-  const tabBtn = (k: Tab, label: ReturnType<typeof bi>) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === k}
-      onClick={() => setTab(k)}
-      className={`min-h-11 border-b-2 px-1 text-base font-semibold ${tab === k ? 'border-cyan-700 text-cyan-800' : 'border-transparent text-slate-700 hover:text-cyan-800'}`}
-    >
-      {t(label)}
-    </button>
-  );
+  if (part === 'activity') {
+    return (
+      <section aria-label={t(bi('My activity', 'Aktiviti saya'))}>
+          <div>
+            {tab === 'ccris' ? (
+              <CcrisReport />
+            ) : tab === 'score' ? (
+              <CreditScore />
+            ) : shown.length === 0 ? (
+              <p className="mt-4 rounded-2xl bg-[#fff1e8] p-4 text-base text-slate-700">
+                {t(bi('Nothing here yet. Your application and, once you have a card, your spending and payments show up here.', 'Belum ada apa-apa. Permohonan anda dan, selepas anda ada kad, perbelanjaan dan bayaran anda dipaparkan di sini.'))}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-200">
+                {shown.map((i) => (
+                  <li key={i.id} className="flex items-center gap-4 py-3">
+                    <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fff1e8] font-bold text-cyan-800">{i.mark}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{i.title}</span>
+                      <span className="block text-sm text-slate-600">{fmtDate(i.date, lang)} · {i.sub}</span>
+                    </span>
+                    {i.amount && <span className={`shrink-0 font-semibold ${i.tone === 'in' ? 'text-emerald-800' : 'text-slate-900'}`}>{i.amount}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-6">
-
       <div className="grid gap-8 2xl:grid-cols-[20rem_minmax(0,1fr)]">
         {/* Left: the card and the facts about it */}
         <section aria-label={t(bi('My card', 'Kad saya'))} className="space-y-5">
@@ -143,36 +162,6 @@ export function ProfileOverview({ name }: { name: string }) {
 
         {/* Right: activity and what is coming */}
         <section aria-label={t(bi('My activity', 'Aktiviti saya'))} className="space-y-6">
-          <div>
-            <h2 className="text-2xl font-extrabold">{t(bi('My activity', 'Aktiviti saya'))}</h2>
-            <div role="tablist" aria-label={t(bi('Activity filter', 'Tapis aktiviti'))} className="mt-2 flex gap-6 border-b border-slate-300">
-              {tabBtn('all', bi('All activity', 'Semua aktiviti'))}
-              {tabBtn('payments', bi('Spending and payments', 'Perbelanjaan dan bayaran'))}
-              {tabBtn('application', bi('Application', 'Permohonan'))}
-              {tabBtn('score', bi('Credit score', 'Skor kredit'))}
-            </div>
-            {tab === 'score' ? (
-              <CreditScore />
-            ) : shown.length === 0 ? (
-              <p className="mt-4 rounded-2xl bg-[#fff1e8] p-4 text-base text-slate-700">
-                {t(bi('Nothing here yet. Your application and, once you have a card, your spending and payments show up here.', 'Belum ada apa-apa. Permohonan anda dan, selepas anda ada kad, perbelanjaan dan bayaran anda dipaparkan di sini.'))}
-              </p>
-            ) : (
-              <ul className="mt-2 divide-y divide-slate-200">
-                {shown.map((i) => (
-                  <li key={i.id} className="flex items-center gap-4 py-3">
-                    <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fff1e8] font-bold text-cyan-800">{i.mark}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{i.title}</span>
-                      <span className="block text-sm text-slate-600">{fmtDate(i.date, lang)} · {i.sub}</span>
-                    </span>
-                    {i.amount && <span className={`shrink-0 font-semibold ${i.tone === 'in' ? 'text-emerald-800' : 'text-slate-900'}`}>{i.amount}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
           <div>
             <h2 className="text-2xl font-extrabold">{t(bi('Coming up', 'Akan datang'))}</h2>
             {approved ? (

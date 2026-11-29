@@ -3,15 +3,16 @@ import { bi, useLang } from '../i18n/index.tsx';
 import { useApp, initialState } from '../state/store.tsx';
 import { navigate } from '../lib/router.ts';
 import { changePassword, deleteAccount, hasPassword, MIN_PASSWORD, renameAccount } from '../lib/account.ts';
-import { ProfileOverview } from '../components/ProfileOverview.tsx';
+import { ProfileOverview, type ActivityTab } from '../components/ProfileOverview.tsx';
 import { Button, Callout, Field, inputClass } from '../components/ui.tsx';
 import type { DaysBefore } from '../state/types.ts';
 
 type Bi = ReturnType<typeof bi>;
-type SectionKey = 'overview' | 'account' | 'security' | 'display' | 'reminders' | 'data';
+type SectionKey = 'overview' | 'activity' | 'account' | 'security' | 'display' | 'reminders' | 'data';
 
 const SECTIONS: { key: SectionKey; label: Bi; hint: Bi; icon: string }[] = [
   { key: 'overview', label: bi('Overview', 'Ringkasan'), hint: bi('Your card, activity and what is coming up', 'Kad, aktiviti dan apa yang akan datang'), icon: 'M4 11l8-7 8 7v9H4z' },
+  { key: 'activity', label: bi('My activity', 'Aktiviti saya'), hint: bi('Spending, payments, your application and credit score', 'Perbelanjaan, bayaran, permohonan dan skor kredit anda'), icon: 'M4 12h4l3-7 4 14 3-7h2' },
   { key: 'account', label: bi('Account', 'Akaun'), hint: bi('Your name and email', 'Nama dan e-mel anda'), icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' },
   { key: 'security', label: bi('Password', 'Kata laluan'), hint: bi('Keep your account safe', 'Pastikan akaun anda selamat'), icon: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3' },
   { key: 'display', label: bi('Display and language', 'Paparan dan bahasa'), hint: bi('Text size and language', 'Saiz teks dan bahasa'), icon: 'M4 5h16v11H4zM9 20h6M12 16v4' },
@@ -22,6 +23,14 @@ const SECTIONS: { key: SectionKey; label: Bi; hint: Bi; icon: string }[] = [
 export function ProfilePage() {
   return <Profile />;
 }
+
+const ACTIVITY_TABS: { key: ActivityTab; label: Bi; icon: string }[] = [
+  { key: 'all', label: bi('All activity', 'Semua aktiviti'), icon: 'M4 6h16M4 12h16M4 18h16' },
+  { key: 'payments', label: bi('Spending and payments', 'Perbelanjaan dan bayaran'), icon: 'M3 7h18v12H3zM3 11h18' },
+  { key: 'application', label: bi('Application', 'Permohonan'), icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
+  { key: 'score', label: bi('Credit score', 'Skor kredit'), icon: 'M4 18l5-6 4 3 7-9' },
+  { key: 'ccris', label: bi('CCRIS summary', 'Ringkasan CCRIS'), icon: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5' },
+];
 
 function Icon({ d }: { d: string }) {
   return (
@@ -73,6 +82,12 @@ function Profile() {
   const [confirm, setConfirm] = useState<'clear' | 'delete' | null>(null);
   const passwordAccount = hasPassword(account.email);
   const current = SECTIONS.find((s) => s.key === section)!;
+  const inSettings = section !== 'overview' && section !== 'activity';
+  const [open, setOpen] = useState(false);
+  const settingsOpen = open;
+  const [activityTab, setActivityTab] = useState<ActivityTab>('all');
+  const [activityOpen, setActivityOpen] = useState(false);
+  const activityLabel = ACTIVITY_TABS.find((x) => x.key === activityTab)!.label;
 
   function saveName() {
     const acc = renameAccount(account.email, name);
@@ -107,32 +122,91 @@ function Profile() {
               <span className="block truncate text-sm text-slate-700">{account.email}</span>
             </span>
           </div>
-          <div role="tablist" aria-orientation="vertical" aria-label={t(bi('Settings sections', 'Bahagian tetapan'))} className="space-y-1">
-            {SECTIONS.map((s) => {
-              const active = s.key === section;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="tab"
-                  id={`tab-${s.key}`}
-                  aria-selected={active}
-                  aria-controls="settings-panel"
-                  onClick={() => { setSection(s.key); setConfirm(null); }}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base font-semibold transition-colors ${active ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
-                >
-                  <Icon d={s.icon} />
-                  {t(s.label)}
-                </button>
-              );
-            })}
-          </div>
-          <Button variant="secondary" className="w-full" onClick={() => { signOut(); navigate('home'); }}>{t(bi('Log out', 'Log keluar'))}</Button>
+          <nav aria-label={t(bi('Profile sections', 'Bahagian profil'))} className="space-y-1">
+            <button
+              type="button"
+              aria-current={section === 'overview' ? 'page' : undefined}
+              onClick={() => { setSection('overview'); setConfirm(null); }}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base font-semibold transition-colors ${section === 'overview' ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+            >
+              <Icon d={SECTIONS[0].icon} />
+              {t(SECTIONS[0].label)}
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={activityOpen}
+              aria-controls="activity-menu"
+              onClick={() => setActivityOpen((o) => !o)}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base font-semibold transition-colors ${section === 'activity' && !activityOpen ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+            >
+              <Icon d={SECTIONS[1].icon} />
+              <span className="flex-1">{t(SECTIONS[1].label)}</span>
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${activityOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            {activityOpen && (
+              <ul id="activity-menu" className="ml-5 space-y-1 border-l-2 border-slate-300 pl-3">
+                {ACTIVITY_TABS.map((x) => {
+                  const active = section === 'activity' && activityTab === x.key;
+                  return (
+                    <li key={x.key}>
+                      <button
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => { setSection('activity'); setActivityTab(x.key); setConfirm(null); }}
+                        className={`flex min-h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base font-semibold transition-colors ${active ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+                      >
+                        <Icon d={x.icon} />
+                        {t(x.label)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <button
+              type="button"
+              aria-expanded={settingsOpen}
+              aria-controls="settings-menu"
+              onClick={() => setOpen((o) => !o)}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base font-semibold transition-colors ${inSettings && !settingsOpen ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+            >
+              <Icon d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4" />
+              <span className="flex-1">{t(bi('Settings', 'Tetapan'))}</span>
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${settingsOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            {settingsOpen && (
+              <ul id="settings-menu" className="ml-5 space-y-1 border-l-2 border-slate-300 pl-3">
+                {SECTIONS.slice(2).map((s) => {
+                  const active = s.key === section;
+                  return (
+                    <li key={s.key}>
+                      <button
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => { setSection(s.key); setConfirm(null); }}
+                        className={`flex min-h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base font-semibold transition-colors ${active ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+                      >
+                        <Icon d={s.icon} />
+                        {t(s.label)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </nav>          <Button variant="secondary" className="w-full" onClick={() => { signOut(); navigate('home'); }}>{t(bi('Log out', 'Log keluar'))}</Button>
         </aside>
 
         {/* Right: the chosen section */}
-        <section id="settings-panel" role="tabpanel" aria-labelledby={`tab-${section}`} className="soft rounded-3xl p-5 sm:p-8">
-          {section !== 'overview' && (
+        <section id="settings-panel" aria-label={t(current.label)} className="soft rounded-3xl p-5 sm:p-8">
+          {section !== 'overview' && section !== 'activity' && (
             <>
               <h2 className="text-2xl font-extrabold">{t(current.label)}</h2>
               <p className="mb-2 text-base text-slate-700">{t(current.hint)}</p>
@@ -140,6 +214,12 @@ function Profile() {
           )}
 
           {section === 'overview' && <ProfileOverview name={account.name} />}
+          {section === 'activity' && (
+            <>
+              <h2 className="text-2xl font-extrabold">{t(bi('My activity', 'Aktiviti saya'))}: {t(activityLabel)}</h2>
+              <ProfileOverview name={account.name} part="activity" tab={activityTab} />
+            </>
+          )}
 
           {section === 'account' && (
             <div className="space-y-4">
