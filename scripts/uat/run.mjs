@@ -460,7 +460,8 @@ await scenario('UAT-12', 'Account: applying needs a sign-up, answers are saved t
     await expectText(p, /email or password is not right/i);
     await p.getByLabel('Password').fill('correct horse 9');
     await p.getByRole('button', { name: /^Log in/ }).click();
-    await p.waitForURL(/#\/apply/);
+    await p.waitForURL(/#\/?$/);
+    await go(p, 'apply');
     const cont = p.getByRole('button', { name: /Continue my saved application/ });
     if (await cont.count()) await cont.click();
     await expectText(p, /Step 2 of 5/);
@@ -485,7 +486,7 @@ await scenario('UAT-13', 'Continue with Google (simulated): signs up, signs in a
   await step('Google button is on the sign-up page and signs the user in', async () => {
     await go(p, 'account');
     await p.getByRole('button', { name: /Continue with Google/ }).click();
-    await p.waitForURL(/#\/apply/);
+    await p.waitForURL(/#\/?$/);
     must((await p.locator('header a[aria-label^="Profile"]').count()) === 1, 'name not in header');
   });
   await step('Log out, then Google again returns to the same account', async () => {
@@ -493,7 +494,7 @@ await scenario('UAT-13', 'Continue with Google (simulated): signs up, signs in a
     await p.getByRole('button', { name: 'Log out' }).click();
     await go(p, 'account');
     await p.getByRole('button', { name: /Continue with Google/ }).click();
-    await p.waitForURL(/#\/apply/);
+    await p.waitForURL(/#\/?$/);
     const accounts = await p.evaluate(() => JSON.parse(localStorage.getItem('kaf-accounts-v1') ?? '[]').length);
     must(accounts === 1, 'duplicate accounts: ' + accounts);
   });

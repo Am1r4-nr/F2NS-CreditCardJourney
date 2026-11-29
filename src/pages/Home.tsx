@@ -79,9 +79,9 @@ export function HomePage() {
               className="absolute -bottom-2 right-0 grid h-32 w-32 place-items-center rounded-full border border-white/70 p-2 sm:-right-10 sm:h-36 sm:w-36"
               aria-label={t(bi('Get started: check if I am ready', 'Mulakan: semak jika saya sedia'))}
             >
-              <span className="grid h-full w-full place-items-center rounded-full bg-white text-center text-sm font-bold uppercase leading-5 tracking-wide text-[#1c1412] shadow-xl">
+              <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-full bg-white text-center text-sm font-bold uppercase leading-5 tracking-wide text-[#1c1412] shadow-xl">
                 {t(bi('Get started', 'Mulakan'))}
-                <span aria-hidden="true" className="-mt-4 block text-xl">→</span>
+                <span aria-hidden="true" className="block text-xl leading-none">→</span>
               </span>
             </a>
           </div>

@@ -5,6 +5,6 @@ import { ProfilePage } from './Settings.tsx';
 
 export function AccountPage() {
   const { state } = useApp();
-  if (!state.account) return <AuthPanel onDone={() => navigate('apply')} />;
+  if (!state.account) return <AuthPanel onDone={() => navigate('home')} />;
   return <ProfilePage />;
 }
