@@ -254,6 +254,19 @@ export function Header({ route }: { route: Route }) {
           >
             {t(bi('Guide', 'Panduan'))}
           </button>
+          <div role="group" aria-label={t(bi('Language', 'Bahasa'))} className="flex overflow-hidden rounded-full border-2 border-white">
+            {(['en', 'ms'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={lang === l}
+                onClick={() => patch({ lang: l })}
+                className={`min-h-11 min-w-12 px-3 text-sm font-bold ${lang === l ? 'bg-white text-[#1c1412]' : 'bg-transparent text-white hover:bg-white/10'}`}
+              >
+                {l === 'en' ? 'EN' : 'BM'}
+              </button>
+            ))}
+          </div>
           {state.account ? (
             <a
               href={href('account')}
@@ -270,19 +283,6 @@ export function Header({ route }: { route: Route }) {
               {t(bi('Log in or sign up', 'Log masuk atau daftar'))}
             </a>
           )}
-          <div role="group" aria-label={t(bi('Language', 'Bahasa'))} className="flex overflow-hidden rounded-full border-2 border-white">
-            {(['en', 'ms'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={lang === l}
-                onClick={() => patch({ lang: l })}
-                className={`min-h-11 min-w-12 px-3 text-sm font-bold ${lang === l ? 'bg-white text-[#1c1412]' : 'bg-transparent text-white hover:bg-white/10'}`}
-              >
-                {l === 'en' ? 'EN' : 'BM'}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} route={route} />
