@@ -5,7 +5,7 @@ import { href, navigate } from '../lib/router.ts';
 import { Button, Callout, LinkButton, PageTitle, ProgressBar, Spinner } from '../components/ui.tsx';
 import { ScamNote } from '../components/layout.tsx';
 import { SelectedCardChip } from '../components/cards.tsx';
-import { CommitmentsQ, DocChecklist, EmailQ, EmploymentQ, IdentityQ, IncomeQ, PhoneQ, ProofQ, ReviewQ, SubmittedView, type QProps } from '../components/apply.tsx';
+import { CommitmentsQ, DigitalIdPanel, DocChecklist, EmailQ, EmploymentQ, IdentityQ, IncomeQ, PhoneQ, ProofQ, ReviewQ, SubmittedView, type QProps } from '../components/apply.tsx';
 import { QUESTIONS, STEPS, ageFromDob, firstQuestionOfStep, minutesLeft, questionsOfStep, validateQuestion, type QId } from '../lib/apply.ts';
 import { checkReadiness } from '../lib/eligibility.ts';
 import { findCard } from '../data/cards.ts';
@@ -94,9 +94,10 @@ export function ApplyPage() {
             <a href={href('compare')} className="mt-1 inline-flex min-h-11 items-center font-semibold underline">{t(bi('Compare cards', 'Banding kad'))} →</a>
           </Callout>
         )}
+        <DigitalIdPanel draft={draft} patch={patchDraft} />
         <section aria-labelledby="docs-h">
-          <h2 id="docs-h" className="mb-3 text-2xl font-extrabold">{t(bi('Your document checklist', 'Senarai semak dokumen anda'))}</h2>
-          <DocChecklist />
+          <h2 id="docs-h" className="mb-3 text-2xl font-extrabold">{draft.digitalId ? t(bi('What is left', 'Apa yang tinggal')) : t(bi('Or bring these documents', 'Atau bawa dokumen ini'))}</h2>
+          <DocChecklist digitalId={draft.digitalId} />
         </section>
         <ScamNote />
         <div className="flex flex-wrap items-center gap-3">

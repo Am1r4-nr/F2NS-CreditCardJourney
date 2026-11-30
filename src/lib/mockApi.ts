@@ -10,6 +10,12 @@ export async function scanMyKad(): Promise<Identity> {
   return MOCK_IDENTITY;
 }
 
+/** Pretend MyDigital ID approval. Returns the same fixed, fake person as the MyKad scan. */
+export async function verifyMyDigitalId(): Promise<Identity> {
+  await delay(1600);
+  return MOCK_IDENTITY;
+}
+
 const SOURCES: Record<ProofMethod, string> = {
   bank: 'Bank / e-wallet (read-only, simulated)',
   lhdn: 'LHDN record (simulated)',

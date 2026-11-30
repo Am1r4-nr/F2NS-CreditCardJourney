@@ -13,6 +13,7 @@ function initialDraft(): Draft {
     q: 0,
     scanned: false,
     manualIdentity: false,
+    digitalId: false,
     identity: { name: '', ic: '', dob: '', address: '' },
     phone: '',
     email: '',

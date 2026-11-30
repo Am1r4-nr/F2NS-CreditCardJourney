@@ -27,6 +27,8 @@ export interface Draft {
   q: number;
   scanned: boolean;
   manualIdentity: boolean;
+  /** Identity was confirmed with the (simulated) MyDigital ID instead of a MyKad scan and selfie. */
+  digitalId: boolean;
   identity: Identity;
   phone: string;
   email: string;

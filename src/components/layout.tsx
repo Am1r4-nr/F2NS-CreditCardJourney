@@ -2,7 +2,8 @@ import { createPortal } from 'react-dom';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLang, bi } from '../i18n/index.tsx';
 import { useApp } from '../state/store.tsx';
-import { href, navigate, useRoute, type Route } from '../lib/router.ts';
+import { href, navigate, useRoute, useRouteArg, type Route } from '../lib/router.ts';
+import { ACTIVITY_TABS, activityHref } from '../lib/activityTabs.ts';
 import { PLACEHOLDERS } from '../config/rates.ts';
 import type { StageKey } from '../state/types.ts';
 import { Button, Callout } from './ui.tsx';
@@ -135,6 +136,7 @@ export function Sidebar({ open, onClose, route }: { open: boolean; onClose: () =
   const { t } = useLang();
   const { guard } = useContext(JourneyNavContext);
   const { state } = useApp();
+  const routeArg = useRouteArg();
   const ref = useDialog<HTMLDivElement>(open, onClose);
   // Stay mounted while the closing animation plays, then unmount.
   const [rendered, setRendered] = useState(open);
@@ -185,7 +187,7 @@ export function Sidebar({ open, onClose, route }: { open: boolean; onClose: () =
                   // "Start applying" resumes the timeline step the user was last on.
                   const resume = n.route === 'apply';
                   const target: Route = resume ? state.lastStage : n.route;
-                  const active = resume ? route === 'ready' || route === 'cost' || route === 'apply' : route === n.route;
+                  const active = resume ? route === 'ready' || route === 'cost' || route === 'apply' : route === n.route && !(n.route === 'account' && routeArg !== '');
                   return (
                     <li key={n.route}>
                       <a
@@ -197,6 +199,27 @@ export function Sidebar({ open, onClose, route }: { open: boolean; onClose: () =
                         <NavIcon route={n.route} />
                         {t(n.label)}
                       </a>
+                      {/* Under My profile: the pages that sit under My activity. Only when signed in. */}
+                      {n.route === 'account' && state.account && (
+                        <ul aria-label={t(bi('My activity', 'Aktiviti saya'))} className="ml-5 mt-1 space-y-1 border-l-2 border-slate-300 pl-3">
+                          {ACTIVITY_TABS.map((x) => {
+                            const subActive = route === 'account' && routeArg === x.key;
+                            return (
+                              <li key={x.key}>
+                                <a
+                                  href={activityHref(x.key)}
+                                  aria-current={subActive ? 'page' : undefined}
+                                  onClick={onClose}
+                                  className={`flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-semibold transition-colors ${subActive ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
+                                >
+                                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={x.icon} /></svg>
+                                  {t(x.label)}
+                                </a>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}

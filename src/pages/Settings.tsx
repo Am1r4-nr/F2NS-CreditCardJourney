@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { bi, useLang } from '../i18n/index.tsx';
 import { useApp, initialState } from '../state/store.tsx';
-import { navigate } from '../lib/router.ts';
+import { navigate, useRouteArg } from '../lib/router.ts';
+import { ACTIVITY_TABS, isActivityTab } from '../lib/activityTabs.ts';
 import { changePassword, deleteAccount, hasPassword, MIN_PASSWORD, renameAccount } from '../lib/account.ts';
 import { ProfileOverview, type ActivityTab } from '../components/ProfileOverview.tsx';
 import { Button, Callout, Field, inputClass } from '../components/ui.tsx';
@@ -24,13 +25,6 @@ export function ProfilePage() {
   return <Profile />;
 }
 
-const ACTIVITY_TABS: { key: ActivityTab; label: Bi; icon: string }[] = [
-  { key: 'all', label: bi('All activity', 'Semua aktiviti'), icon: 'M4 6h16M4 12h16M4 18h16' },
-  { key: 'payments', label: bi('Spending and payments', 'Perbelanjaan dan bayaran'), icon: 'M3 7h18v12H3zM3 11h18' },
-  { key: 'application', label: bi('Application', 'Permohonan'), icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
-  { key: 'score', label: bi('Credit score', 'Skor kredit'), icon: 'M4 18l5-6 4 3 7-9' },
-  { key: 'ccris', label: bi('CCRIS summary', 'Ringkasan CCRIS'), icon: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5' },
-];
 
 function Icon({ d }: { d: string }) {
   return (
@@ -89,6 +83,17 @@ function Profile() {
   const [activityOpen, setActivityOpen] = useState(false);
   const activityLabel = ACTIVITY_TABS.find((x) => x.key === activityTab)!.label;
 
+  // The address is the source of truth, so a sidebar link such as #/account/payments opens that activity page.
+  const arg = useRouteArg();
+  useEffect(() => {
+    if (!isActivityTab(arg)) return;
+    setSection('activity');
+    setActivityTab(arg);
+    setActivityOpen(true);
+    setConfirm(null);
+  }, [arg]);
+  const resetAddress = () => { if (window.location.hash !== '#/account') window.location.hash = '#/account'; };
+
   function saveName() {
     const acc = renameAccount(account.email, name);
     if (!acc) { setNameErr(bi('Please type a name with at least 2 letters.', 'Sila taip nama sekurang-kurangnya 2 huruf.')); setNameSaved(false); return; }
@@ -126,7 +131,7 @@ function Profile() {
             <button
               type="button"
               aria-current={section === 'overview' ? 'page' : undefined}
-              onClick={() => { setSection('overview'); setConfirm(null); }}
+              onClick={() => { setSection('overview'); setConfirm(null); resetAddress(); }}
               className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base font-semibold transition-colors ${section === 'overview' ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
             >
               <Icon d={SECTIONS[0].icon} />
@@ -156,7 +161,7 @@ function Profile() {
                       <button
                         type="button"
                         aria-current={active ? 'page' : undefined}
-                        onClick={() => { setSection('activity'); setActivityTab(x.key); setConfirm(null); }}
+                        onClick={() => { setSection('activity'); setActivityTab(x.key); setConfirm(null); window.location.hash = `#/account/${x.key}`; }}
                         className={`flex min-h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base font-semibold transition-colors ${active ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
                       >
                         <Icon d={x.icon} />
@@ -190,7 +195,7 @@ function Profile() {
                       <button
                         type="button"
                         aria-current={active ? 'page' : undefined}
-                        onClick={() => { setSection(s.key); setConfirm(null); }}
+                        onClick={() => { setSection(s.key); setConfirm(null); resetAddress(); }}
                         className={`flex min-h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base font-semibold transition-colors ${active ? 'bg-[#1c1412] text-white' : 'hover:bg-white'}`}
                       >
                         <Icon d={s.icon} />

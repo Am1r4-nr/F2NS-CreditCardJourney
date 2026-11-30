@@ -200,7 +200,7 @@ expect('Friday + 1 working day is Monday', addWorkingDays('2026-11-20', 1) === '
 expect('final decision date is 3 working days after submitting', latestDecisionDate('2026-11-19') === '2026-11-24');
 expect('timeline: done, current, waiting', stageStatus(0, 1) === 'done' && stageStatus(1, 1) === 'current' && stageStatus(2, 1) === 'waiting');
 expect('timeline: at the decision stage every stage is done', [0, 1, 2, 3].every((i) => stageStatus(i, 3) === 'done') && decisionReached(3) && !decisionReached(2));
-const goodDraft: Draft = { q: 0, scanned: true, manualIdentity: false, identity: { name: 'A', ic: '', dob: '12 April 2001', address: 'x' }, phone: '', email: '', employment: 'gig', income: '2800', commitments: '500', proofMethod: 'bank', consent: true, proof: { method: 'bank', avgMonthly: 2800, lowest: 2200, highest: 3400, source: 'Bank' }, costRead: true, savedAt: null, started: true };
+const goodDraft: Draft = { q: 0, scanned: true, manualIdentity: false, digitalId: false, identity: { name: 'A', ic: '', dob: '12 April 2001', address: 'x' }, phone: '', email: '', employment: 'gig', income: '2800', commitments: '500', proofMethod: 'bank', consent: true, proof: { method: 'bank', avgMonthly: 2800, lowest: 2200, highest: 3400, source: 'Bank' }, costRead: true, savedAt: null, started: true };
 const poorDraft: Draft = { ...goodDraft, income: '900', commitments: '800', proof: { ...goodDraft.proof!, avgMonthly: 900 } };
 expect('approved decision has reasons and next steps', decisionText('approved', goodDraft).reasons.length >= 2 && decisionText('approved', goodDraft).nextSteps.length >= 3);
 expect('rejected decision always has at least 2 reasons', decisionText('rejected', goodDraft).reasons.length >= 2 && decisionText('rejected', poorDraft).reasons.length >= 2);
@@ -260,7 +260,7 @@ expect('accepts 012-345 6789 and +60123456789', isMalaysianMobile('012-345 6789'
 expect('rejects a landline and short numbers', !isMalaysianMobile('03-1234 5678') && !isMalaysianMobile('012-345'));
 expect('age from DOB (12 April 2001 on 19 Nov 2026 is 25)', ageFromDob('12 April 2001', new Date('2026-11-19')) === 25);
 expect('age from ISO date works', ageFromDob('2005-12-01', new Date('2026-11-19')) === 20);
-const base: Draft = { q: 0, scanned: false, manualIdentity: false, identity: { name: '', ic: '', dob: '', address: '' }, phone: '', email: '', employment: 'gig', income: '', commitments: '', proofMethod: 'bank', consent: false, proof: null, costRead: false, savedAt: null, started: false };
+const base: Draft = { q: 0, scanned: false, manualIdentity: false, digitalId: false, identity: { name: '', ic: '', dob: '', address: '' }, phone: '', email: '', employment: 'gig', income: '', commitments: '', proofMethod: 'bank', consent: false, proof: null, costRead: false, savedAt: null, started: false };
 expect('phone error is friendly and bilingual', !!validateQuestion('phone', { ...base, phone: '123' })?.ms);
 expect('good phone passes', validateQuestion('phone', { ...base, phone: '012-345 6789' }) === undefined);
 expect('bad email is rejected', !!validateQuestion('email', { ...base, email: 'hafiz@' }));

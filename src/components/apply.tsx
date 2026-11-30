@@ -9,6 +9,7 @@ import type { CardRecord } from '../data/cardTypes.ts';
 import { money, parseAmount } from '../lib/format.ts';
 import { NOT_STATED, cashAdvanceText, fxText, incomeText, interestText, lateFeeText, minPaymentText, serviceTaxText } from '../lib/cardText.ts';
 import { scanMyKad, verifyIncome } from '../lib/mockApi.ts';
+import { MyDigitalIdButton } from './MyDigitalId.tsx';
 import { Badge, Button, Callout, Card, Field, inputClass, Spinner, WhyAsk } from './ui.tsx';
 
 export interface QProps {
@@ -20,7 +21,10 @@ export interface QProps {
 
 // ---------- Document checklist (shown before any question) ----------
 
-export function DocChecklist() {
+/** Documents that MyDigital ID replaces: the MyKad scan, the address on it, and the selfie check. */
+const COVERED_BY_DIGITAL_ID = new Set(['id', 'address', 'selfie']);
+
+export function DocChecklist({ digitalId = false }: { digitalId?: boolean }) {
   const { t } = useLang();
   return (
     <ul className="grid gap-3 md:grid-cols-2">
@@ -34,16 +38,53 @@ export function DocChecklist() {
                 <p className="text-base text-slate-700">{t(d.why)}</p>
               </div>
             </div>
-            <div className="mt-3 rounded-2xl bg-slate-50 p-3">
-              <p className="text-sm font-bold text-cyan-900">{t(bi('Do not have it? You can:', 'Tiada? Anda boleh:'))}</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-base">
-                {d.alternatives.map((a, i) => <li key={i}>{t(a)}</li>)}
-              </ul>
-            </div>
+            {digitalId && COVERED_BY_DIGITAL_ID.has(d.id) ? (
+              <p className="mt-3 rounded-2xl bg-emerald-50 p-3 text-base font-semibold text-emerald-900">
+                ✓ {t(bi('Covered by MyDigital ID. Nothing to bring.', 'Dilindungi oleh MyDigital ID. Tiada yang perlu dibawa.'))}
+              </p>
+            ) : (
+              <div className="mt-3 rounded-2xl bg-slate-50 p-3">
+                <p className="text-sm font-bold text-cyan-900">{t(bi('Do not have it? You can:', 'Tiada? Anda boleh:'))}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-base">
+                  {d.alternatives.map((a, i) => <li key={i}>{t(a)}</li>)}
+                </ul>
+              </div>
+            )}
           </Card>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Intro panel: confirm identity with MyDigital ID instead of bringing the documents. */
+export function DigitalIdPanel({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft>) => void }) {
+  const { t } = useLang();
+  if (draft.digitalId) {
+    return (
+      <Callout tone="good" title={t(bi('Verified with MyDigital ID', 'Disahkan dengan MyDigital ID'))}>
+        <p>{t(bi('Your MyKad scan, proof of address and selfie check are done. You only need proof of income now.', 'Imbasan MyKad, bukti alamat dan semakan swafoto anda sudah siap. Anda hanya perlu bukti pendapatan sekarang.'))}</p>
+        <div className="mt-2">
+          <Button variant="ghost" onClick={() => patch({ digitalId: false, scanned: false, identity: { name: '', ic: '', dob: '', address: '' } })}>
+            {t(bi('Use documents instead', 'Guna dokumen sebaliknya'))}
+          </Button>
+        </div>
+      </Callout>
+    );
+  }
+  return (
+    <Card className="border-indigo-300 bg-indigo-50/60">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="text-3xl">🔐</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xl font-extrabold">{t(bi('Faster: use MyDigital ID instead', 'Lebih pantas: guna MyDigital ID'))}</h2>
+          <p className="mt-1 text-base text-slate-700">{t(bi('Confirm who you are with your MyDigital ID. It replaces the MyKad scan, the proof of address and the selfie check. You will still need proof of income.', 'Sahkan siapa anda dengan MyDigital ID. Ia menggantikan imbasan MyKad, bukti alamat dan semakan swafoto. Anda masih perlu bukti pendapatan.'))}</p>
+          <div className="mt-3">
+            <MyDigitalIdButton onVerified={(identity) => patch({ digitalId: true, scanned: true, manualIdentity: false, identity })} />
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -72,7 +113,7 @@ export function IdentityQ({ draft, patch, error }: QProps) {
     setFailed(false);
     try {
       const identity = await scanMyKad();
-      patch({ scanned: true, manualIdentity: false, identity });
+      patch({ scanned: true, manualIdentity: false, digitalId: false, identity });
     } catch {
       setFailed(true);
     } finally {
@@ -87,6 +128,10 @@ export function IdentityQ({ draft, patch, error }: QProps) {
       {!has && (
         <>
           <p className="text-lg text-slate-700">{t(bi('Scan your MyKad with your phone. We fill in the rest, so you do not need to type.', 'Imbas MyKad anda dengan telefon. Kami isikan selebihnya, jadi anda tidak perlu menaip.'))}</p>
+          <div className="rounded-3xl border border-indigo-200 bg-indigo-50/60 p-5 text-center">
+            <p className="mb-3 text-base font-semibold text-slate-800">{t(bi('Fastest: use MyDigital ID. No scan or selfie needed.', 'Paling pantas: guna MyDigital ID. Tiada imbasan atau swafoto diperlukan.'))}</p>
+            <MyDigitalIdButton className="w-full max-w-xs rounded-2xl" onVerified={(identity) => patch({ digitalId: true, scanned: true, manualIdentity: false, identity })} />
+          </div>
           <div className="space-y-4 rounded-3xl bg-white/70 p-5 text-center">
             <p className="text-base font-semibold text-slate-700">{t(bi('Place the front of your MyKad inside the frame', 'Letakkan bahagian depan MyKad anda dalam bingkai'))}</p>
             <div aria-hidden="true" className="relative mx-auto grid aspect-[1.6/1] w-full max-w-xs place-items-center">
@@ -110,8 +155,10 @@ export function IdentityQ({ draft, patch, error }: QProps) {
 
       {draft.scanned && (
         <>
-          <Callout tone="good" title={t(bi('Done. We filled this in for you.', 'Siap. Kami telah mengisinya untuk anda.'))}>
-            {t(bi('Please check it looks right. You do not need to type anything.', 'Sila semak ia betul. Anda tidak perlu menaip apa-apa.'))}
+          <Callout tone="good" title={draft.digitalId ? t(bi('Verified with MyDigital ID', 'Disahkan dengan MyDigital ID')) : t(bi('Done. We filled this in for you.', 'Siap. Kami telah mengisinya untuk anda.'))}>
+            {draft.digitalId
+              ? t(bi('Your identity is confirmed, so there is no MyKad scan or selfie. Please check the details look right.', 'Identiti anda telah disahkan, jadi tiada imbasan MyKad atau swafoto. Sila semak butiran betul.'))
+              : t(bi('Please check it looks right. You do not need to type anything.', 'Sila semak ia betul. Anda tidak perlu menaip apa-apa.'))}
           </Callout>
           <dl className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
             <Row label={bi('Full name', 'Nama penuh')} value={draft.identity.name} />
@@ -120,8 +167,12 @@ export function IdentityQ({ draft, patch, error }: QProps) {
             <Row label={bi('Home address', 'Alamat rumah')} value={draft.identity.address} why={why.address} />
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => patch({ scanned: false, manualIdentity: true })}>{t(bi('Something is wrong. Edit by hand', 'Ada yang salah. Edit secara manual'))}</Button>
-            <Button variant="ghost" onClick={() => void scan()} disabled={busy}>{busy ? t(bi('Scanning…', 'Mengimbas…')) : t(bi('Scan again', 'Imbas semula'))}</Button>
+            <Button variant="secondary" onClick={() => patch({ scanned: false, manualIdentity: true, digitalId: false })}>{t(bi('Something is wrong. Edit by hand', 'Ada yang salah. Edit secara manual'))}</Button>
+            {draft.digitalId ? (
+              <Button variant="ghost" onClick={() => patch({ digitalId: false, scanned: false })}>{t(bi('Use MyKad scan instead', 'Guna imbasan MyKad sebaliknya'))}</Button>
+            ) : (
+              <Button variant="ghost" onClick={() => void scan()} disabled={busy}>{busy ? t(bi('Scanning…', 'Mengimbas…')) : t(bi('Scan again', 'Imbas semula'))}</Button>
+            )}
           </div>
         </>
       )}
