@@ -153,15 +153,13 @@ export function CostPage() {
         </Callout>
       </section>
 
-      {sim.mode === 'fixed' && (
-        <div className="mb-6">
+      {/* Only the repayment choice that is selected is shown. */}
+      <div>
+        {sim.mode === 'minimum' && <Scenario title={t(bi('Pay minimum only', 'Bayar minimum sahaja'))} r={minimum} spend={sim.spend} />}
+        {sim.mode === 'full' && <Scenario title={t(bi('Pay in full', 'Bayar penuh'))} r={full} spend={sim.spend} highlight />}
+        {sim.mode === 'fixed' && (
           <Scenario title={t(bi(`Your plan: ${money(Math.max(sim.fixed, chosen.firstMinPayment))} a month`, `Pelan anda: ${money(Math.max(sim.fixed, chosen.firstMinPayment))} sebulan`))} r={chosen} spend={sim.spend} />
-        </div>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Scenario title={t(bi('Pay minimum only', 'Bayar minimum sahaja'))} r={minimum} spend={sim.spend} />
-        <Scenario title={t(bi('Pay in full', 'Bayar penuh'))} r={full} spend={sim.spend} highlight />
+        )}
       </div>
 
       <div className="mt-6 space-y-3">
