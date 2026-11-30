@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { bi, useLang } from '../i18n/index.tsx';
 import { useApp } from '../state/store.tsx';
 import { href } from '../lib/router.ts';
-import { Card, LinkButton } from './ui.tsx';
+import { Button, Card, LinkButton } from './ui.tsx';
 import { findCard } from '../data/cards.ts';
 import { annualFeeText } from '../lib/cardText.ts';
 import { fmtDate, money } from '../lib/format.ts';
-import { dueDate, summarise, todayIso } from '../lib/usage.ts';
+import { dueDate, sampleData, summarise, todayIso } from '../lib/usage.ts';
 import { QUESTIONS } from '../lib/apply.ts';
 import { CreditScore } from './CreditScore.tsx';
 import { CcrisReport } from './CcrisReport.tsx';
@@ -26,7 +26,7 @@ interface Item {
 /** part 'overview': the card, its status and what is coming up. part 'activity': the activity list and credit score. */
 export function ProfileOverview({ name, part = 'overview', tab = 'all' }: { name: string; part?: 'overview' | 'activity'; tab?: ActivityTab }) {
   const { t, lang } = useLang();
-  const { state } = useApp();
+  const { state, update } = useApp();
   const card = findCard(state.selectedCardId);
   const today = todayIso();
   const u = state.use;
@@ -63,7 +63,19 @@ export function ProfileOverview({ name, part = 'overview', tab = 'all' }: { name
     return list.sort((a, b) => (a.date < b.date ? 1 : -1));
   }, [state.submission, u.txns, u.payments, lang]);
 
-  const shown = items.filter((i) => tab === 'all' || i.kind === tab).slice(0, 12);
+  const shown = items.filter((i) => tab === 'all' || i.kind === tab).slice(0, tab === 'payments' ? 40 : 12);
+
+  // Demo data for the Spending and payments page. It is the same sample the Use it well page loads.
+  const hasSpending = u.txns.length > 0 || u.payments.length > 0;
+  const totalSpent = u.txns.reduce((n, x) => n + x.amount, 0);
+  const totalPaid = u.payments.reduce((n, x) => n + x.amount, 0);
+  function loadDemo() {
+    const d = sampleData(today);
+    update((st) => ({ ...st, use: { ...st.use, statementDay: d.statementDay, txns: d.txns, payments: d.payments }, done: { ...st.done, use: true } }));
+  }
+  function clearDemo() {
+    update((st) => ({ ...st, use: { ...st.use, txns: [], payments: [] }, done: { ...st.done, use: false } }));
+  }
 
   const open = sum.open;
   const nextDue = open && !open.settled && open.balance > 0 ? { date: open.due, amount: open.balance } : null;
@@ -73,6 +85,29 @@ export function ProfileOverview({ name, part = 'overview', tab = 'all' }: { name
     return (
       <section aria-label={t(bi('My activity', 'Aktiviti saya'))}>
           <div>
+            {tab === 'payments' && (
+              <div className="mb-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff1e8] p-4">
+                  <p className="max-w-xl text-base text-slate-800">
+                    {hasSpending
+                      ? t(bi('This is demo spending and payments, so you can see how it looks. Nothing is real.', 'Ini perbelanjaan dan bayaran demo, supaya anda boleh lihat rupanya. Tiada yang sebenar.'))
+                      : t(bi('No spending yet. Load demo data to see how your spending and card payments will look.', 'Belum ada perbelanjaan. Muatkan data demo untuk melihat rupa perbelanjaan dan bayaran kad anda.'))}
+                  </p>
+                  {hasSpending ? (
+                    <Button variant="secondary" onClick={clearDemo}>{t(bi('Clear demo data', 'Kosongkan data demo'))}</Button>
+                  ) : (
+                    <Button onClick={loadDemo}>{t(bi('Load demo data', 'Muatkan data demo'))}</Button>
+                  )}
+                </div>
+                {hasSpending && (
+                  <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-3"><dt className="text-sm text-slate-600">{t(bi('Spent', 'Dibelanja'))}</dt><dd className="text-xl font-bold">{money(totalSpent, 2)}</dd></div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-3"><dt className="text-sm text-slate-600">{t(bi('Paid', 'Dibayar'))}</dt><dd className="text-xl font-bold text-emerald-800">{money(totalPaid, 2)}</dd></div>
+                    <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-3 sm:col-span-1"><dt className="text-sm text-slate-600">{t(bi('Used this month', 'Digunakan bulan ini'))}</dt><dd className="text-xl font-bold">{Math.round(sum.utilisation)}%</dd></div>
+                  </dl>
+                )}
+              </div>
+            )}
             {tab === 'ccris' ? (
               <CcrisReport />
             ) : tab === 'score' ? (

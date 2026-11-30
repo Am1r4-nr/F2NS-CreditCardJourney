@@ -1,6 +1,6 @@
 import type { Bi } from './eligibility.ts';
 import type { ScoreEntry } from '../state/types.ts';
-import { isIsoDate } from './usage.ts';
+import { addDays, isIsoDate } from './usage.ts';
 
 /**
  * Credit score tracking. The app cannot read a credit bureau. The user types in the score they
@@ -63,5 +63,18 @@ export function chartPoints(entries: ScoreEntry[], width: number, height: number
     entry,
     x: s.length === 1 ? (left + width - pad) / 2 : left + (i * (width - pad - left)) / (s.length - 1),
     y: pad + (1 - (entry.score - min) / (max - min)) * (height - 2 * pad),
+  }));
+}
+/** Ids of demo entries start with this, so "Clear demo" never removes scores the user typed in. */
+export const DEMO_SCORE_PREFIX = 'demo-';
+
+/** A made-up CTOS score history: six checks, one every 5 weeks, rising as payments stay on time. */
+export function demoScores(today: string): ScoreEntry[] {
+  const values = [588, 601, 612, 629, 644, 661];
+  return values.map((score, i) => ({
+    id: `${DEMO_SCORE_PREFIX}${i}`,
+    date: addDays(today, -35 * (values.length - 1 - i)),
+    score,
+    source: 'CTOS',
   }));
 }

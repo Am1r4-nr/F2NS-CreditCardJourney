@@ -4,7 +4,7 @@ import { useApp } from '../state/store.tsx';
 import { href } from '../lib/router.ts';
 import { fmtDate } from '../lib/format.ts';
 import { newId, todayIso } from '../lib/usage.ts';
-import { SCORE_MAX, SCORE_MIN, SCORE_SOURCES, chartPoints, chartRange, scoreTrend, sortedScores, validateScore } from '../lib/score.ts';
+import { DEMO_SCORE_PREFIX, SCORE_MAX, SCORE_MIN, SCORE_SOURCES, chartPoints, chartRange, demoScores, scoreTrend, sortedScores, validateScore } from '../lib/score.ts';
 import { Button, Callout, Field, inputClass } from './ui.tsx';
 
 const W = 560;
@@ -35,6 +35,9 @@ export function CreditScore() {
     update((s) => ({ ...s, scores: [...s.scores, { id: newId('sc'), date, score: Number(score), source }] }));
     setScore('');
   }
+  const hasDemo = entries.some((x) => x.id.startsWith(DEMO_SCORE_PREFIX));
+  const loadDemo = () => update((s) => ({ ...s, scores: [...s.scores.filter((x) => !x.id.startsWith(DEMO_SCORE_PREFIX)), ...demoScores(today)] }));
+  const clearDemo = () => update((s) => ({ ...s, scores: s.scores.filter((x) => !x.id.startsWith(DEMO_SCORE_PREFIX)) }));
   const remove = (id: string) => update((s) => ({ ...s, scores: s.scores.filter((x) => x.id !== id) }));
 
   const arrow = trend?.direction === 'up' ? '▲' : trend?.direction === 'down' ? '▼' : '■';
@@ -51,6 +54,19 @@ export function CreditScore() {
       <Callout tone="info" title={t(bi('We cannot see your credit score', 'Kami tidak dapat melihat skor kredit anda'))}>
         {t(bi('Get your score from your own report, for example from CTOS or RAM Credit, then type it in here. We keep the history and show how it moves. Each bureau has its own scale, so only compare scores from the same one.', 'Dapatkan skor anda daripada laporan anda sendiri, contohnya daripada CTOS atau RAM Credit, kemudian taip di sini. Kami menyimpan sejarah dan menunjukkan perubahannya. Setiap biro ada skala sendiri, jadi bandingkan skor daripada biro yang sama sahaja.'))}
       </Callout>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff1e8] p-4">
+        <p className="max-w-xl text-base text-slate-800">
+          {hasDemo
+            ? t(bi('This includes a demo score history with made-up numbers, so you can see how the chart looks.', 'Ini termasuk sejarah skor demo dengan nombor rekaan, supaya anda boleh lihat rupa carta.'))
+            : t(bi('Want to see how this looks with a few scores? Load a demo history with made-up numbers.', 'Mahu lihat rupanya dengan beberapa skor? Muatkan sejarah demo dengan nombor rekaan.'))}
+        </p>
+        {hasDemo ? (
+          <Button variant="secondary" onClick={clearDemo}>{t(bi('Clear demo scores', 'Kosongkan skor demo'))}</Button>
+        ) : (
+          <Button onClick={loadDemo}>{t(bi('Load demo scores', 'Muatkan skor demo'))}</Button>
+        )}
+      </div>
 
       <form onSubmit={add} noValidate className="grid gap-4 rounded-2xl bg-white/60 p-4 sm:grid-cols-3">
         <Field label={bi('Score', 'Skor')} hint={bi(`${SCORE_MIN} to ${SCORE_MAX}`, `${SCORE_MIN} hingga ${SCORE_MAX}`)} error={error ?? undefined}>
